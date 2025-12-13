@@ -1,9 +1,9 @@
 # KARS (KeyData Asset Registration System) Wiki
 
-Welcome to the documentation for the **KeyData Asset Registration System (KARS)** — a SOC2-focused web app for tracking client assets with strong authentication, imports/exports, and admin controls.
+Welcome to the documentation for the **KeyData Asset Registration System (KARS)** — a web application that supports organizational SOC2 compliance by tracking client assets with strong authentication, imports/exports, and admin controls.
 
 ## 🎯 Overview
-- **Asset visibility by role** with employee, manager, and admin scopes
+- **Asset visibility by role** with employee, manager, and admin scopes (see [Role/Permissions Matrix](Features#role-based-access-control-rbac))
 - **Modern authentication**: passwords, TOTP MFA, passkeys/WebAuthn, and OIDC/SSO
 - **Bulk operations**: CSV imports for assets/companies and CSV exports for audits
 - **Configurable platform**: branding controls, passkey relying-party settings, and database engine selection (SQLite or PostgreSQL)
@@ -15,6 +15,7 @@ Welcome to the documentation for the **KeyData Asset Registration System (KARS)*
 - **[Admin Guide](Admin-Guide)** – User management, companies, audits, and security best practices
 - **[API Reference](API-Reference)** – REST endpoints for auth, assets, companies, audits, OIDC, passkeys, and MFA
 - **[Deployment Guide](Deployment-Guide)** – Portainer/Docker setup, GitHub Actions, Cloudflare Tunnel, and environment config
+- **[Schema Migration Guide](../SCHEMA-MIGRATION.md)** – ⚠️ **Important**: Asset name fields now separated (first_name/last_name)
 - **[Wiki README](README)** – Tips for syncing these pages to the GitHub Wiki
 
 ## 🚀 Quick Links

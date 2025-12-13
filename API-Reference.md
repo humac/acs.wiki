@@ -876,7 +876,7 @@ GET /api/assets
 
 **Role-Based Filtering:**
 - **Employee:** Only assets where `employee_email` matches user email
-- **Manager:** Assets where `employee_email` OR `manager_email` matches user email
+- **Manager:** All assets (same as admin)
 - **Admin:** All assets
 
 **Response:** `200 OK`
@@ -884,17 +884,21 @@ GET /api/assets
 [
   {
     "id": 1,
-    "employee_name": "John Doe",
+    "employee_first_name": "John",
+    "employee_last_name": "Doe",
     "employee_email": "john@example.com",
-    "manager_name": "Jane Smith",
+    "manager_first_name": "Jane",
+    "manager_last_name": "Smith",
     "manager_email": "jane@example.com",
-    "client_name": "Acme Corp",
+    "company_name": "Acme Corp",
+    "laptop_make": "Apple",
+    "laptop_model": "MacBook Pro 16\"",
     "laptop_serial_number": "SN123456",
     "laptop_asset_tag": "ASSET-001",
     "status": "active",
     "registration_date": "2024-01-01T00:00:00.000Z",
     "last_updated": "2024-01-01T00:00:00.000Z",
-    "notes": "MacBook Pro 16-inch"
+    "notes": "Primary development laptop"
   }
 ]
 ```
@@ -914,16 +918,38 @@ POST /api/assets
 **Request Body:**
 ```json
 {
-  "employee_name": "John Doe",
+  "employee_first_name": "John",
+  "employee_last_name": "Doe",
   "employee_email": "john@example.com",
-  "manager_name": "Jane Smith",
+  "manager_first_name": "Jane",
+  "manager_last_name": "Smith",
   "manager_email": "jane@example.com",
-  "client_name": "Acme Corp",
+  "company_name": "Acme Corp",
+  "laptop_make": "Apple",
+  "laptop_model": "MacBook Pro 16\"",
   "laptop_serial_number": "SN123456",
   "laptop_asset_tag": "ASSET-001",
-  "notes": "MacBook Pro 16-inch"
+  "status": "active",
+  "notes": "Primary development laptop"
 }
 ```
+
+**Required Fields:**
+- `employee_first_name` - Employee's first name
+- `employee_last_name` - Employee's last name
+- `employee_email` - Employee's email address
+- `company_name` - Client company name
+- `laptop_serial_number` - Unique laptop serial number
+- `laptop_asset_tag` - Unique asset tag
+
+**Optional Fields:**
+- `manager_first_name` - Manager's first name
+- `manager_last_name` - Manager's last name
+- `manager_email` - Manager's email address
+- `laptop_make` - Laptop manufacturer (Dell, Apple, Lenovo, etc.)
+- `laptop_model` - Laptop model
+- `status` - Asset status (defaults to 'active')
+- `notes` - Additional notes
 
 **Response:** `201 Created`
 ```json
@@ -931,24 +957,93 @@ POST /api/assets
   "message": "Asset registered successfully",
   "asset": {
     "id": 1,
-    "employee_name": "John Doe",
+    "employee_first_name": "John",
+    "employee_last_name": "Doe",
     "employee_email": "john@example.com",
-    "manager_name": "Jane Smith",
+    "manager_first_name": "Jane",
+    "manager_last_name": "Smith",
     "manager_email": "jane@example.com",
-    "client_name": "Acme Corp",
+    "company_name": "Acme Corp",
+    "laptop_make": "Apple",
+    "laptop_model": "MacBook Pro 16\"",
     "laptop_serial_number": "SN123456",
     "laptop_asset_tag": "ASSET-001",
     "status": "active",
     "registration_date": "2024-01-01T00:00:00.000Z",
     "last_updated": "2024-01-01T00:00:00.000Z",
-    "notes": "MacBook Pro 16-inch"
+    "notes": "Primary development laptop"
   }
 }
 ```
 
 **Errors:**
-- `400` - Missing required fields
+- `400` - Missing required fields (employee_first_name, employee_last_name, employee_email, company_name, laptop_serial_number, laptop_asset_tag)
 - `409` - Duplicate serial number or asset tag
+
+---
+
+### Bulk Import Assets
+
+Import multiple assets from a CSV file (Admin & Manager only).
+
+```http
+POST /api/assets/import
+Content-Type: multipart/form-data
+```
+
+**Request:**
+- Form field: `file` (CSV file)
+
+**CSV Format:**
+Required columns:
+- `employee_first_name`
+- `employee_last_name`
+- `employee_email`
+- `company_name`
+- `laptop_serial_number`
+- `laptop_asset_tag`
+
+Optional columns:
+- `manager_first_name`
+- `manager_last_name`
+- `manager_email`
+- `laptop_make`
+- `laptop_model`
+- `status` (active, returned, lost, damaged, retired)
+- `notes`
+
+**Example CSV:**
+```csv
+employee_first_name,employee_last_name,employee_email,manager_first_name,manager_last_name,manager_email,company_name,laptop_make,laptop_model,laptop_serial_number,laptop_asset_tag,status,notes
+Jane,Doe,jane.doe@example.com,John,Manager,john.manager@example.com,Acme Corp,Lenovo,ThinkPad T14,ABC12345,AT-1001,active,Primary laptop issued Q1
+Sam,Smith,sam.smith@example.com,John,Manager,john.manager@example.com,Globex Inc,Apple,MacBook Pro,XYZ98765,AT-1002,returned,Returned after project completion
+```
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Imported 2 assets",
+  "imported": 2,
+  "failed": 0,
+  "errors": []
+}
+```
+
+**Response with Errors:** `200 OK`
+```json
+{
+  "message": "Imported 1 assets with 1 issues",
+  "imported": 1,
+  "failed": 1,
+  "errors": [
+    "Row 3: Asset with this serial number or asset tag already exists"
+  ]
+}
+```
+
+**Errors:**
+- `400` - No file uploaded or invalid CSV format
+- `403` - Insufficient permissions (employees cannot bulk import)
 
 ---
 
@@ -1156,7 +1251,7 @@ GET /api/audit/logs?action=CREATE&entityType=asset&limit=100
 
 **Role-Based Filtering:**
 - **Employee:** Only logs where `user_email` matches
-- **Manager:** Logs for self and managed employees
+- **Manager:** All logs (same as admin)
 - **Admin:** All logs
 
 **Response:** `200 OK`
@@ -1236,7 +1331,10 @@ Get asset summary with breakdowns.
 GET /api/reports/summary
 ```
 
-**Role-Based Filtering:** Same as Get All Assets
+**Role-Based Filtering:**
+- **Employee:** Only own assets
+- **Manager:** All assets (same as admin)
+- **Admin:** All assets
 
 **Response:** `200 OK`
 ```json
@@ -1259,6 +1357,425 @@ GET /api/reports/summary
   }
 }
 ```
+
+---
+
+## Attestation Endpoints
+
+### Create Campaign (Admin)
+
+Create a new attestation campaign.
+
+```http
+POST /api/attestation/campaigns
+```
+
+**Permissions:** Admin only
+
+**Headers:**
+```http
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "name": "Q1 2024 Asset Attestation",
+  "description": "Please review and confirm all assets in your possession",
+  "start_date": "2024-01-01",
+  "end_date": "2024-01-31",
+  "reminder_days": 7,
+  "escalation_days": 10
+}
+```
+
+**Response:** `201 Created`
+```json
+{
+  "message": "Campaign created successfully",
+  "campaign": {
+    "id": 1,
+    "name": "Q1 2024 Asset Attestation",
+    "description": "Please review and confirm all assets in your possession",
+    "start_date": "2024-01-01",
+    "end_date": "2024-01-31",
+    "reminder_days": 7,
+    "escalation_days": 10,
+    "status": "draft",
+    "created_at": "2024-01-01T00:00:00.000Z"
+  }
+}
+```
+
+**Errors:**
+- `400` - Missing required fields
+- `403` - Not an admin
+
+---
+
+### List Campaigns (Admin)
+
+Get all attestation campaigns.
+
+```http
+GET /api/attestation/campaigns
+```
+
+**Permissions:** Admin only
+
+**Response:** `200 OK`
+```json
+{
+  "campaigns": [
+    {
+      "id": 1,
+      "name": "Q1 2024 Asset Attestation",
+      "description": "Please review and confirm all assets in your possession",
+      "start_date": "2024-01-01",
+      "end_date": "2024-01-31",
+      "reminder_days": 7,
+      "escalation_days": 10,
+      "status": "active",
+      "created_at": "2024-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+---
+
+### Get Campaign Details (Admin)
+
+Get details of a specific campaign.
+
+```http
+GET /api/attestation/campaigns/:id
+```
+
+**Permissions:** Admin only
+
+**Response:** `200 OK`
+```json
+{
+  "id": 1,
+  "name": "Q1 2024 Asset Attestation",
+  "description": "Please review and confirm all assets in your possession",
+  "start_date": "2024-01-01",
+  "end_date": "2024-01-31",
+  "reminder_days": 7,
+  "escalation_days": 10,
+  "status": "active",
+  "created_at": "2024-01-01T00:00:00.000Z"
+}
+```
+
+**Errors:**
+- `404` - Campaign not found
+
+---
+
+### Update Campaign (Admin)
+
+Update a draft campaign.
+
+```http
+PUT /api/attestation/campaigns/:id
+```
+
+**Permissions:** Admin only
+
+**Request Body:**
+```json
+{
+  "name": "Updated Campaign Name",
+  "description": "Updated description",
+  "start_date": "2024-01-05",
+  "end_date": "2024-02-05",
+  "reminder_days": 10,
+  "escalation_days": 14
+}
+```
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Campaign updated successfully"
+}
+```
+
+**Errors:**
+- `400` - Cannot update non-draft campaign
+- `404` - Campaign not found
+
+---
+
+### Start Campaign (Admin)
+
+Launch an attestation campaign.
+
+```http
+POST /api/attestation/campaigns/:id/start
+```
+
+**Permissions:** Admin only
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Campaign started successfully",
+  "recordsCreated": 25
+}
+```
+
+**What happens:**
+- Creates attestation records for all active employees
+- Sends launch emails to all employees
+- Changes campaign status to "active"
+
+**Errors:**
+- `400` - Campaign already started or not in draft status
+- `404` - Campaign not found
+
+---
+
+### Cancel Campaign (Admin)
+
+Cancel an active campaign.
+
+```http
+POST /api/attestation/campaigns/:id/cancel
+```
+
+**Permissions:** Admin only
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Campaign cancelled successfully"
+}
+```
+
+**Errors:**
+- `400` - Campaign not active
+- `404` - Campaign not found
+
+---
+
+### Get Campaign Dashboard (Admin)
+
+Get campaign statistics and employee records.
+
+```http
+GET /api/attestation/campaigns/:id/dashboard
+```
+
+**Permissions:** Admin only
+
+**Response:** `200 OK`
+```json
+{
+  "campaign": {
+    "id": 1,
+    "name": "Q1 2024 Asset Attestation",
+    "status": "active"
+  },
+  "stats": {
+    "total_employees": 25,
+    "completed": 18,
+    "pending": 7,
+    "completion_rate": 72,
+    "reminders_sent": 5,
+    "escalations_sent": 2
+  },
+  "records": [
+    {
+      "id": 1,
+      "user_email": "john@example.com",
+      "user_name": "John Doe",
+      "status": "completed",
+      "assets_attested": 3,
+      "new_assets_reported": 0,
+      "completed_at": "2024-01-05T10:30:00.000Z"
+    }
+  ]
+}
+```
+
+---
+
+### Export Campaign Results (Admin)
+
+Download campaign results as CSV.
+
+```http
+GET /api/attestation/campaigns/:id/export
+```
+
+**Permissions:** Admin only
+
+**Response:** `200 OK`
+```
+Content-Type: text/csv
+Content-Disposition: attachment; filename=attestation-campaign-1.csv
+
+User Email,User Name,Status,Assets Attested,New Assets Reported,Completed At
+john@example.com,John Doe,completed,3,0,2024-01-05T10:30:00.000Z
+```
+
+---
+
+### Get My Attestations (All Users)
+
+Get pending attestations for current user.
+
+```http
+GET /api/attestation/my-attestations
+```
+
+**Response:** `200 OK`
+```json
+{
+  "attestations": [
+    {
+      "id": 1,
+      "campaign_id": 1,
+      "campaign_name": "Q1 2024 Asset Attestation",
+      "campaign_description": "Please review and confirm all assets in your possession",
+      "status": "pending",
+      "created_at": "2024-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+---
+
+### Get Attestation Details (All Users)
+
+Get details of a specific attestation record.
+
+```http
+GET /api/attestation/records/:id
+```
+
+**Response:** `200 OK`
+```json
+{
+  "id": 1,
+  "campaign_id": 1,
+  "campaign_name": "Q1 2024 Asset Attestation",
+  "status": "in_progress",
+  "assets": [
+    {
+      "id": 1,
+      "asset_id": 101,
+      "laptop_make": "Apple",
+      "laptop_model": "MacBook Pro 16\"",
+      "laptop_serial_number": "SN123456",
+      "laptop_asset_tag": "ASSET-001",
+      "current_status": "active",
+      "attested": false
+    }
+  ],
+  "new_assets": []
+}
+```
+
+**Errors:**
+- `403` - Not your attestation record
+- `404` - Record not found
+
+---
+
+### Attest Asset (All Users)
+
+Confirm or update an asset during attestation.
+
+```http
+PUT /api/attestation/records/:id/assets/:assetId
+```
+
+**Request Body:**
+```json
+{
+  "status": "active",
+  "notes": "Asset in good condition"
+}
+```
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Asset attested successfully"
+}
+```
+
+**Errors:**
+- `403` - Not your attestation record
+- `404` - Record or asset not found
+
+---
+
+### Add New Asset During Attestation (All Users)
+
+Report an unregistered asset discovered during attestation.
+
+```http
+POST /api/attestation/records/:id/assets/new
+```
+
+**Request Body:**
+```json
+{
+  "asset_type": "laptop",
+  "laptop_make": "Dell",
+  "laptop_model": "Latitude 5420",
+  "laptop_serial_number": "SN789012",
+  "laptop_asset_tag": "ASSET-999",
+  "notes": "Found this device that wasn't in the system"
+}
+```
+
+**Response:** `201 Created`
+```json
+{
+  "message": "New asset reported successfully",
+  "id": 5
+}
+```
+
+**Errors:**
+- `403` - Not your attestation record
+- `404` - Record not found
+
+---
+
+### Complete Attestation (All Users)
+
+Mark attestation as complete.
+
+```http
+POST /api/attestation/records/:id/complete
+```
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Attestation completed successfully"
+}
+```
+
+**What happens:**
+- Changes status to "completed"
+- Records completion timestamp
+- Sends notification to admin
+- Prevents further modifications
+
+**Errors:**
+- `400` - Not all assets attested
+- `403` - Not your attestation record
+- `404` - Record not found
 
 ---
 

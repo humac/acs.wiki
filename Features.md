@@ -7,11 +7,22 @@ Complete feature overview of the KeyData Asset Registration System (KARS).
 ### Asset Management
 
 **Asset Registration**
-- Self-service registration by consultants
-- Required fields: employee name/email, manager name/email, client company, serial number, asset tag
-- Optional notes field for additional information
+- Self-service registration by consultants with improved data quality through separated name fields
+- Required fields:
+  - Employee first name, last name, email
+  - Company name
+  - Laptop serial number (unique), asset tag (unique)
+- Optional fields:
+  - Manager first name, last name, email
+  - Laptop make, model
+  - Status (defaults to 'active')
+  - Notes
+- **Role-based prepopulation**:
+  - **Employees**: First/last name and email prepopulated from profile and set to readonly. Manager information also prepopulated from profile and readonly. Employees can only register assets for themselves.
+  - **Managers & Admins**: All fields editable, can register assets for anyone
 - Company selection via dropdown (populated from admin-managed companies)
 - Automatic timestamp tracking (registration date, last updated)
+- Separated name fields (first_name/last_name) for employees and managers for better data quality
 
 **Asset Tracking**
 - View all assets you have access to (based on role)
@@ -23,10 +34,13 @@ Complete feature overview of the KeyData Asset Registration System (KARS).
 - Clear filter button to reset all filters
 - Asset count display
 - Sortable table view with pagination
-- **Bulk Import**
+- **Bulk Import** (Admin & Manager Only)
   - CSV import with validation feedback for admins and managers
+  - Required CSV fields: employee_first_name, employee_last_name, employee_email, company_name, laptop_serial_number, laptop_asset_tag
+  - Optional CSV fields: manager_first_name, manager_last_name, manager_email, laptop_make, laptop_model, status, notes
   - Displays per-row success/errors after upload
   - Refreshes asset table after import completes
+  - Download example CSV template with proper field names
 
 **Asset Status Management**
 - Update asset status: Active, Returned, Lost, Damaged, Retired
@@ -131,35 +145,125 @@ Complete feature overview of the KeyData Asset Registration System (KARS).
 - Profile data validation
 - Four-tab layout: Account Info, Security (Password + MFA), Passkeys, Manager Info
 
+### Attestation Workflow
+
+The Attestation Workflow system enables administrators to create periodic campaigns where employees certify the assets in their possession, ensuring accurate records and supporting compliance requirements.
+
+**Campaign Management (Admin Only)**
+- Create attestation campaigns with custom names and descriptions
+- Configure start and end dates for campaigns
+- Set reminder schedules (e.g., send reminder after 7 days)
+- Set escalation schedules (e.g., escalate to manager after 10 days)
+- Dashboard showing campaign progress:
+  - Total employees participating
+  - Completion statistics
+  - Pending attestation count
+  - Reminder and escalation tracking
+- Export campaign results to CSV for audit evidence
+
+**Employee Attestation Process**
+- Receive email notification when campaign starts
+- Access "My Attestations" page to see pending campaigns
+- Review list of assigned assets requiring confirmation
+- For each asset:
+  - Confirm current status
+  - Update status if changed (active, returned, lost, damaged)
+  - Add notes about asset condition
+- Report new/unregistered assets discovered during review:
+  - Full asset details (type, make, model, serial number, asset tag)
+  - Assets flagged for admin registration
+- Complete attestation when all assets reviewed
+- Admin notified upon completion
+
+**Automated Notifications**
+- **Launch emails** - Sent to all employees when campaign starts
+- **Reminder emails** - Automated reminders for pending attestations
+- **Escalation emails** - Sent to managers for overdue employee attestations
+- **Completion notifications** - Admin notified when employees complete
+- All emails include direct links to attestation page
+- Custom branding applied to email templates
+
+**Compliance Features**
+- Complete audit trail of all attestation actions
+- Attestation records linked to specific campaigns
+- Asset status changes tracked with timestamps
+- New asset discoveries logged for follow-up
+- Exportable records for auditor review
+- Role-based visibility:
+  - Employees: View only own attestations
+  - Managers: View team attestation status
+  - Admins: Full visibility and campaign management
+
+**Scheduler Configuration**
+The attestation scheduler runs daily automated tasks:
+- Send reminder emails based on campaign settings
+- Escalate overdue attestations to managers
+- Auto-close campaigns past their end date
+- Enable with `RUN_ATTESTATION_SCHEDULER=true` environment variable
+- Configure `FRONTEND_URL` for email links
+
 ### Role-Based Access Control (RBAC)
 
 **Three User Roles:**
 
-**Employee**
-- Register and manage own assets
-- View only assets where they are listed as employee
-- Update status of own assets
-- View own audit logs
-- Access profile management
+KARS implements a comprehensive role-based access control system with three distinct roles: **Employee**, **Manager**, and **Admin**. Each role has specific permissions designed to support different levels of system access and responsibility.
 
-**Manager**
-- All employee capabilities
-- View assets where they are listed as manager
-- View assets of employees they manage
-- Access team audit logs and reports
-- View aggregated team statistics
+#### 📋 Role/Permissions Matrix
 
-**Admin**
-- Full system access
-- Manage all users (view, edit roles, delete)
-- Manage all companies (add, edit, delete)
-- View all assets and audit logs
-- Access admin settings panel
-- System configuration and monitoring
+| Feature | Employee | Manager | Admin |
+|---------|:--------:|:-------:|:-----:|
+| **Assets** | | | |
+| View own assets | ✅ | ✅ | ✅ |
+| View team assets (direct reports) | ❌ | ✅ | ✅ |
+| View all assets | ❌ | ✅ | ✅ |
+| Register own assets | ✅ | ✅ | ✅ |
+| Register assets for others | ❌ | ✅ | ✅ |
+| Edit own assets | ✅ | ✅ | ✅ |
+| Edit team assets | ❌ | ❌ | ✅ |
+| Edit all assets | ❌ | ❌ | ✅ |
+| Bulk import assets (CSV) | ❌ | ✅ | ✅ |
+| **Companies** | | | |
+| View company names (dropdown) | ✅ | ✅ | ✅ |
+| Create companies | ❌ | ❌ | ✅ |
+| Edit companies | ❌ | ❌ | ✅ |
+| Delete companies | ❌ | ❌ | ✅ |
+| Bulk import companies (CSV) | ❌ | ❌ | ✅ |
+| **Users** | | | |
+| View users page | ❌ | ✅ (read-only) | ✅ |
+| Add new users | ❌ | ❌ | ✅ |
+| Edit user roles | ❌ | ❌ | ✅ |
+| Delete users | ❌ | ❌ | ✅ |
+| **Audit & Reporting** | | | |
+| View own audit logs | ✅ | ✅ | ✅ |
+| View team audit logs | ❌ | ✅ | ✅ |
+| View all audit logs | ❌ | ✅ | ✅ |
+| Export audit logs (CSV) | ✅ (own) | ✅ (all) | ✅ (all) |
+| View summary reports | ✅ (own) | ✅ (all) | ✅ (all) |
+| **Attestations** | | | |
+| View own pending attestations | ✅ | ✅ | ✅ |
+| Submit attestations | ✅ | ✅ | ✅ |
+| View own attestation history | ✅ | ✅ | ✅ |
+| View team attestation status | ❌ | ✅ | ✅ |
+| View all attestation reports | ❌ | ❌ | ✅ |
+| Create/manage campaigns | ❌ | ❌ | ✅ |
+| Export attestation records | ❌ | ❌ | ✅ |
+| **Profile & Security** | | | |
+| Update own profile | ✅ | ✅ | ✅ |
+| Change own password | ✅ | ✅ | ✅ |
+| Enable/disable MFA | ✅ | ✅ | ✅ |
+| Register passkeys | ✅ | ✅ | ✅ |
+| **Admin Settings** | | | |
+| Access Admin Settings | ❌ | ❌ | ✅ |
+| Configure OIDC/SSO | ❌ | ❌ | ✅ |
+| Configure passkey settings | ❌ | ❌ | ✅ |
+| Manage branding | ❌ | ❌ | ✅ |
+| Configure database engine | ❌ | ❌ | ✅ |
+| Configure email/SMTP | ❌ | ❌ | ✅ |
 
 **Automatic Manager Role Assignment**
 - When a user registers with a **manager email** that matches an existing account, that person is automatically promoted to **Manager** (unless already Manager/Admin).
 - If a newly registered user already has employees pointing to their email as manager, their role is auto-promoted to **Manager**.
+- If a newly registered user's email matches the **manager_email** field of any existing assets, their role is auto-promoted to **Manager**.
 - Manager role auto-promotions are logged for auditability.
 
 ### Company Management
@@ -207,7 +311,7 @@ Complete feature overview of the KeyData Asset Registration System (KARS).
   - Limit results (50, 100, 250, 500, or all)
 - Role-based log visibility:
   - Employees see only their logs
-  - Managers see team logs
+  - Managers see all logs (same as admins)
   - Admins see all logs
 
 **Reporting Features**
@@ -220,30 +324,43 @@ Complete feature overview of the KeyData Asset Registration System (KARS).
 - Customizable export filters
 - Downloadable compliance reports
 
-### Admin Settings
+### Users Page
 
-**User Management**
+**Accessible to Managers and Admins** from the main navigation
+
+**Manager Access (Read-Only)**
 - View all registered users
 - See user details:
   - Name, email, role
+  - Manager information
   - Account creation date
   - Last login timestamp
-- Change user roles via dropdown:
-  - Promote to manager or admin
-  - Demote to employee
+- Search and filter users
+- Informational banner explaining read-only access
+
+**Admin Access (Full Management)**
+- All manager capabilities plus:
+- Add new users via modal:
+  - Set email, name, password
+  - Assign role (employee/manager/admin)
+  - Optional manager information
+- Change user roles via dropdown
+- Edit user attributes:
+  - First and last name
+  - Manager information
 - Delete user accounts
+- Bulk operations:
+  - Bulk role updates
+  - Bulk user deletion
 - Protection against self-modification
 - Total user statistics
 
+### Admin Settings
+
 **System Overview**
-- User count by role:
-  - Total administrators
-  - Total managers
-  - Total employees
-  - Total users
 - System information display
 - Feature highlights
-- Version information
+- Admin navigation guide
 
 **Application Settings**
 - Company management guidance
@@ -316,7 +433,7 @@ Complete feature overview of the KeyData Asset Registration System (KARS).
 - User attribution for all actions
 - Timestamp tracking
 - Immutable audit trail
-- SOC2 compliance support
+- Supports organizational SOC2 compliance requirements
 - Export capabilities for audits
 
 ## 🎨 User Interface Features
@@ -506,4 +623,4 @@ While not currently implemented, the architecture supports:
 
 ---
 
-**Next:** Learn how to install and run the system locally → [Installation Guide](Installation)
+**Next:** Learn how to install and run the system locally → [Quick Start Guide](Quick-Start)
