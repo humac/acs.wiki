@@ -16,7 +16,10 @@ Complete feature overview of the Asset Compliance System (ACS).
   - Manager first name, last name, email
   - Laptop make, model
   - Status (defaults to 'active')
+  - Issued Date (when asset was assigned to employee)
   - Notes
+- Conditional fields:
+  - Returned Date (required when status is set to 'returned')
 - **Role-based prepopulation**:
   - **Employees**: First/last name and email prepopulated from profile and set to readonly. Manager information also prepopulated from profile and readonly. Employees can only register assets for themselves.
   - **Managers & Admins**: All fields editable, can register assets for anyone
@@ -37,7 +40,7 @@ Complete feature overview of the Asset Compliance System (ACS).
 - **Bulk Import** (Admin & Manager Only)
   - CSV import with validation feedback for admins and managers
   - Required CSV fields: employee_first_name, employee_last_name, employee_email, company_name, laptop_serial_number, laptop_asset_tag
-  - Optional CSV fields: manager_first_name, manager_last_name, manager_email, laptop_make, laptop_model, status, notes
+  - Optional CSV fields: manager_first_name, manager_last_name, manager_email, laptop_make, laptop_model, status, issued_date, returned_date, notes
   - Displays per-row success/errors after upload
   - Refreshes asset table after import completes
   - Download example CSV template with proper field names
@@ -45,6 +48,9 @@ Complete feature overview of the Asset Compliance System (ACS).
 **Asset Status Management**
 - Update asset status: Active, Returned, Lost, Damaged, Retired
 - Add notes when updating status
+- **Date tracking:**
+  - Issued Date: When the asset was assigned to the employee
+  - Returned Date: Required when status is set to "Returned"
 - Status change tracking in audit logs
 - Visual status badges with color coding
 - History of all status changes
@@ -149,7 +155,7 @@ Complete feature overview of the Asset Compliance System (ACS).
 
 The Attestation Workflow system enables administrators to create periodic campaigns where employees certify the assets in their possession, ensuring accurate records and supporting compliance requirements.
 
-**Campaign Management (Admin & Attestation Coordinator)**
+**Campaign Management (Admin & Coordinator)**
 - Create attestation campaigns with custom names and descriptions
 - Configure start and end dates for campaigns
 - Set reminder schedules (e.g., send reminder after 7 days)
@@ -162,7 +168,7 @@ The Attestation Workflow system enables administrators to create periodic campai
 - Export campaign results to CSV for audit evidence
 
 **Workflow Roles:**
-- **Attestation Coordinator/Admin**: Creates and manages campaigns, monitors overall compliance
+- **Coordinator/Admin**: Creates and manages campaigns, monitors overall compliance
 - **Manager**: Receives team dashboard, helps drive completion with direct reports
 - **Employee**: Completes attestations for assigned assets
 
@@ -173,6 +179,7 @@ The Attestation Workflow system enables administrators to create periodic campai
 - For each asset:
   - Confirm current status
   - Update status if changed (active, returned, lost, damaged)
+  - If status is "Returned", must provide the returned date before certifying
   - Add notes about asset condition
 - Report new/unregistered assets discovered during review:
   - Full asset details (type, make, model, serial number, asset tag)
@@ -211,18 +218,18 @@ The attestation scheduler runs daily automated tasks:
 
 **Four User Roles:**
 
-ACS implements a comprehensive role-based access control system with four distinct roles: **Employee**, **Manager**, **Attestation Coordinator**, and **Admin**. Each role has specific permissions designed to support different levels of system access and responsibility.
+ACS implements a comprehensive role-based access control system with four distinct roles: **Employee**, **Manager**, **Coordinator**, and **Admin**. Each role has specific permissions designed to support different levels of system access and responsibility.
 
 #### Role Descriptions
 
 - **Employee**: Self-service asset management and attestation submission. Can only view and manage their own assets.
 - **Manager**: Team oversight with read-only visibility to all assets and audit reports. Can help drive attestation completion for their team.
-- **Attestation Coordinator**: Compliance-focused role for managing attestation campaigns and generating compliance reports. Has read-only access to assets, users, and companies but cannot modify them.
+- **Coordinator**: Compliance-focused role for managing attestation campaigns and generating compliance reports. Has read-only access to assets, users, and companies but cannot modify them.
 - **Admin**: Full system administration including user management, company management, and system configuration.
 
 #### 📋 Role/Permissions Matrix
 
-| Feature | Employee | Manager | Attestation Coordinator | Admin |
+| Feature | Employee | Manager | Coordinator | Admin |
 |---------|:--------:|:-------:|:----------------------:|:-----:|
 | **Assets** | | | | |
 | View own assets | ✅ | ✅ | ✅ | ✅ |
